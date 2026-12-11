@@ -3,6 +3,10 @@ const mongoose = require('mongoose');
 const menuItemSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
   description: { type: String, default: '', maxlength: 500 },
+  // Traductions anglaises remplies automatiquement (voir services/translate.js)
+  nameEn: { type: String, default: '', trim: true },
+  descriptionEn: { type: String, default: '', maxlength: 800 },
+  accompagnementsEn: [{ type: String }],
   price: { type: Number, required: true, min: 0 },
   category: {
     type: String,

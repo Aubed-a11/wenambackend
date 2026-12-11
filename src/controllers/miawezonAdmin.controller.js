@@ -5,6 +5,7 @@ const TicketOrder = require('../models/TicketOrder');
 const Ticket = require('../models/Ticket');
 const TicketWaitlist = require('../models/TicketWaitlist');
 const svc = require('../services/miawezon.service');
+const { translateText } = require('../services/translate');
 const ycp = require('../services/youcanpay');
 const { sendTicketsEmail, sendWaitlistEmail } = require('../services/ticketMail');
 const fs = require('fs');
@@ -98,15 +99,21 @@ exports.updateMenu = async (req, res, next) => {
     const cats = await svc.getCategories(ev._id);
     const codes = cats.map((c) => c.code);
     const txt = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
-    const menu = svc.MENU_SECTIONS.map((key) => {
+    const menu = [];
+    for (const key of svc.MENU_SECTIONS) {
       const sec = input.find((s) => s && s.key === key) || { items: [] };
-      const items = (Array.isArray(sec.items) ? sec.items : []).slice(0, 40).map((i) => ({
+      const raw = (Array.isArray(sec.items) ? sec.items : []).slice(0, 40).map((i) => ({
         name: { fr: txt(i?.name?.fr, 90), en: txt(i?.name?.en, 90) },
         desc: { fr: txt(i?.desc?.fr, 140), en: txt(i?.desc?.en, 140) },
         tiers: (Array.isArray(i?.tiers) ? i.tiers : []).map(String).filter((c) => codes.includes(c)),
       })).filter((i) => i.name.fr);
-      return { key, items };
-    });
+      // Traduction automatique : remplit l'anglais laisse vide a partir du francais
+      for (const i of raw) {
+        if (!i.name.en && i.name.fr) i.name.en = txt(await translateText(i.name.fr, 'fr', 'en'), 90); // eslint-disable-line no-await-in-loop
+        if (!i.desc.en && i.desc.fr) i.desc.en = txt(await translateText(i.desc.fr, 'fr', 'en'), 140); // eslint-disable-line no-await-in-loop
+      }
+      menu.push({ key, items: raw });
+    }
     for (const s of menu) {
       const empty = s.items.find((i) => i.tiers.length === 0);
       if (empty) return res.status(400).json({ message: `« ${empty.name.fr} » doit être servi dans au moins un menu` });
