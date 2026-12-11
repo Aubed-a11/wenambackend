@@ -14,6 +14,8 @@ connectDB().then(async () => {
   await miawezon.getEvent().catch((e) => console.error('MIAWEZON init:', e.message));
   miawezon.startSweeper();
   require('./services/miawezonReminders').startReminders();
+  // Fidelisation : rappels d'anniversaire automatiques (verif quotidienne)
+  require('./services/loyalty').startScheduler();
 
   server.listen(PORT, () => {
     console.log(`🚀 Wénam Server démarré sur http://localhost:${PORT}`);
