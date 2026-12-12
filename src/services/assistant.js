@@ -76,11 +76,6 @@ async function callLLM(messages, lang) {
     // une partie de ce budget en raisonnement interne avant de produire la reponse visible.
     max_tokens: Number(process.env.ASSISTANT_MAX_TOKENS) || 2048,
   };
-  // Gemini (endpoint compatible OpenAI) : coupe le raisonnement interne qui mangeait
-  // le budget de tokens et tronquait les reponses un peu longues.
-  if (/generativelanguage\.googleapis\.com/i.test(BASE_URL)) {
-    body.reasoning_effort = 'none';
-  }
   const r = await fetch(`${BASE_URL}/chat/completions`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
