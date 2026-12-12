@@ -76,11 +76,22 @@ async function callLLM(messages, lang) {
     // une partie de ce budget en raisonnement interne avant de produire la reponse visible.
     max_tokens: Number(process.env.ASSISTANT_MAX_TOKENS) || 2048,
   };
-  const r = await fetch(`${BASE_URL}/chat/completions`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  // Garde-fou : si le modele traine (throttling/429, Gemini retient parfois la
+  // requete ~50s avant de repondre), on coupe au bout de 12s et on bascule sur
+  // la reponse de secours au lieu de laisser le visiteur attendre.
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), Number(process.env.ASSISTANT_TIMEOUT_MS) || 12000);
+  let r;
+  try {
+    r = await fetch(`${BASE_URL}/chat/completions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
   if (!r.ok) throw new Error(`llm ${r.status}`);
   const j = await r.json();
   const out = j?.choices?.[0]?.message?.content;
