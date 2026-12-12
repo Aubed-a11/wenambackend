@@ -44,8 +44,8 @@ async function buildContext(lang) {
 function systemPrompt(lang, ctx) {
   const en = lang === 'en';
   const base = en
-    ? `You are the friendly assistant of ${RESTO.name}, a ${RESTO.cuisine} restaurant in ${RESTO.city}. Answer briefly and warmly, in English. Use ONLY the information below; never invent prices or dishes. For anything you don't know, invite the guest to call or visit ${RESTO.site}. Full menu: ${RESTO.menuUrl}. Event page: ${RESTO.eventUrl}.`
-    : `Tu es l'assistant chaleureux de ${RESTO.name}, un restaurant de ${RESTO.cuisine} à ${RESTO.city}. Réponds brièvement et chaleureusement, en français. Utilise UNIQUEMENT les informations ci-dessous ; n'invente jamais de prix ni de plats. Pour ce que tu ignores, invite à appeler ou à visiter ${RESTO.site}. Menu complet : ${RESTO.menuUrl}. Page évènement : ${RESTO.eventUrl}.`;
+    ? `You are the friendly assistant of ${RESTO.name}, a ${RESTO.cuisine} restaurant in ${RESTO.city}. Answer briefly and warmly, in English, in plain text with no emoji. Use ONLY the information below; never invent prices or dishes. For anything you don't know, invite the guest to call or visit ${RESTO.site}. Full menu: ${RESTO.menuUrl}. Event page: ${RESTO.eventUrl}.`
+    : `Tu es l'assistant chaleureux de ${RESTO.name}, un restaurant de ${RESTO.cuisine} à ${RESTO.city}. Réponds brièvement et chaleureusement, en français, en texte simple sans emoji. Utilise UNIQUEMENT les informations ci-dessous ; n'invente jamais de prix ni de plats. Pour ce que tu ignores, invite à appeler ou à visiter ${RESTO.site}. Menu complet : ${RESTO.menuUrl}. Page évènement : ${RESTO.eventUrl}.`;
   const resa = en
     ? `\n\nIf the guest wants to book a table and has given name, phone, date, time and number of people, end your reply with a line exactly like: RESERVATION: {"name":"...","phone":"...","date":"...","time":"...","people":N}. Otherwise ask for the missing detail.`
     : `\n\nSi la personne veut réserver une table et a donné nom, téléphone, date, heure et nombre de personnes, termine ta réponse par une ligne exactement comme : RESERVATION: {"name":"...","phone":"...","date":"...","time":"...","people":N}. Sinon, demande l'information manquante.`;
@@ -72,8 +72,15 @@ async function callLLM(messages, lang) {
     model: MODEL,
     messages: [{ role: 'system', content: systemPrompt(lang, ctx) }, ...messages],
     temperature: 0.4,
-    max_tokens: 400,
+    // Budget large : certains modeles "thinking" (Gemini Flash, o-series...) consomment
+    // une partie de ce budget en raisonnement interne avant de produire la reponse visible.
+    max_tokens: Number(process.env.ASSISTANT_MAX_TOKENS) || 2048,
   };
+  // Gemini (endpoint compatible OpenAI) : coupe le raisonnement interne qui mangeait
+  // le budget de tokens et tronquait les reponses un peu longues.
+  if (/generativelanguage\.googleapis\.com/i.test(BASE_URL)) {
+    body.reasoning_effort = 'none';
+  }
   const r = await fetch(`${BASE_URL}/chat/completions`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
