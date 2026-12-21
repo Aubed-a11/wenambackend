@@ -62,6 +62,17 @@ const ticketEventSchema = new mongoose.Schema({
     }],
     default: () => [{}, {}],
   },
+  // Partenaires officiels de l'evenement (affiches sur la page publique quand l'event est publie)
+  partners: {
+    type: [{
+      _id: false,
+      name: { type: String, default: '' },
+      description: { fr: { type: String, default: '' }, en: { type: String, default: '' } },
+      logo: { type: String, default: '' }, // URL absolue (/uploads/... servie par l'API)
+      url: { type: String, default: '' },  // site du partenaire (optionnel)
+    }],
+    default: [],
+  },
   // Delai laisse au client pour envoyer son reçu (places bloquees pendant ce temps)
   proofDeadlineHours: { type: Number, default: 24, min: 1, max: 168 },
   // Delai de validation annonce au client

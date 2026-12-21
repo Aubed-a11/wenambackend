@@ -80,6 +80,16 @@ exports.updateEvent = async (req, res, next) => {
         bank: txt(x?.bank, 80), holder: txt(x?.holder, 100), rib: txt(x?.rib, 40), iban: txt(x?.iban, 40), swift: txt(x?.swift, 15),
       }));
     }
+    if (Array.isArray(b.partners)) {
+      const txt = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+      const line = (v, max) => String(v ?? '').trim().slice(0, max);
+      set.partners = b.partners.slice(0, 30).map((p) => ({
+        name: txt(p?.name, 120),
+        description: { fr: line(p?.description?.fr, 600), en: line(p?.description?.en, 600) },
+        logo: txt(p?.logo, 500),
+        url: txt(p?.url, 300),
+      })).filter((p) => p.name || p.logo);
+    }
     if ('maxTicketsPerOrder' in b) {
       const n = parseInt(b.maxTicketsPerOrder, 10);
       if (!(n >= 1 && n <= 50)) return res.status(400).json({ message: 'Maximum par commande entre 1 et 50' });

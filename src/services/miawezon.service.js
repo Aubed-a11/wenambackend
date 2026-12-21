@@ -114,6 +114,9 @@ function publicEvent(ev) {
     validationHours: ev.validationHours || 24,
     contactEmail: ev.contactEmail,
     contactPhone: ev.contactPhone,
+    partners: (ev.partners || [])
+      .filter((p) => p && (p.name || p.logo))
+      .map((p) => ({ name: p.name, description: p.description || { fr: '', en: '' }, logo: p.logo || '', url: p.url || '' })),
   };
 }
 
